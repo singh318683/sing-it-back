@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Memorize songs in any language: fading words, first letters, fill the gaps and next-line recall.">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Sing It Back</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<style>
+/* Layout: a songbook — library rail on the left, a lyric sheet on staff-line paper on the right; stacks on phones */
+:root{
+  --paper:#F3F4F0; --sheet:#FBFBF8; --ink:#1D2230; --muted:#5E6474; --rule:#D9DCD3;
+  --accent:#7A2D5A; --accent-soft:#F1E3EB; --good:#2E6B4A; --good-soft:#E1EFE6; --warn:#A0561A; --warn-soft:#F6E7D8;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --lyric:"Literata", Georgia, "Noto Serif", serif;
+  --mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#14161D; --sheet:#1B1E27; --ink:#E8E9EE; --muted:#9BA0AF; --rule:#2D3140;
+  --accent:#E59BC4; --accent-soft:#3A2432; --good:#7CCB9D; --good-soft:#1E3529; --warn:#E7A86D; --warn-soft:#3A2A1B; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#14161D; --sheet:#1B1E27; --ink:#E8E9EE; --muted:#9BA0AF; --rule:#2D3140;
+  --accent:#E59BC4; --accent-soft:#3A2432; --good:#7CCB9D; --good-soft:#1E3529; --warn:#E7A86D; --warn-soft:#3A2A1B; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--lyric);font-size:16px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.brand{font-family:var(--display);font-weight:800;font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;line-height:1}
+.brand span{color:var(--accent)}
+.tag{color:var(--muted);font-size:15px;max-width:46ch}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+.label{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+aside{display:flex;flex-direction:column;gap:10px}
+.songlist{display:flex;flex-direction:column;gap:4px;list-style:none;margin:0;padding:0}
+.songbtn{width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:10px 12px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;gap:2px;font:inherit}
+.songbtn:hover{background:var(--sheet);border-color:var(--rule)}
+.songbtn[aria-current="true"]{background:var(--sheet);border-color:var(--ink)}
+.songbtn b{font-family:var(--display);font-weight:700;font-size:16px}
+.songbtn small{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.meter{height:4px;background:var(--rule);border-radius:2px;overflow:hidden;margin-top:4px}
+.meter i{display:block;height:100%;background:var(--good)}
+button.btn{font-family:var(--display);font-weight:600;font-size:14px;border-radius:999px;padding:8px 16px;border:1.5px solid var(--ink);background:var(--sheet);color:var(--ink);cursor:pointer}
+button.btn:hover{background:var(--ink);color:var(--sheet)}
+button.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--sheet)}
+button.btn.primary:hover{filter:brightness(1.08);background:var(--accent);color:var(--sheet)}
+button.btn.ghost{border-color:var(--rule)}
+button.btn.small{padding:5px 12px;font-size:13px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.sheet{background:var(--sheet);border:1px solid var(--rule);border-radius:14px;padding:clamp(18px,3vw,32px);min-width:0}
+.songhead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid var(--rule)}
+.songhead h1{font-family:var(--display);font-weight:800;font-size:clamp(26px,3.4vw,36px);letter-spacing:-.02em;line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+.stats{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.headactions{display:flex;gap:8px;flex-wrap:wrap}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 6px}
+.mode{font-family:var(--display);font-weight:600;font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--rule);background:transparent;color:var(--muted);cursor:pointer}
+.mode[aria-selected="true"]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+.modehint{color:var(--muted);font-size:14px;margin:6px 0 18px;max-width:65ch}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px;padding:10px 12px;border-radius:10px;background:var(--paper)}
+.controls label{font-family:var(--mono);font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}
+input[type=range]{accent-color:var(--accent);width:160px}
+/* lyric sheet with staff-like rules */
+.stanza{margin:0 0 22px;padding-left:44px;position:relative}
+.stanza::before{content:attr(data-n);position:absolute;left:0;top:4px;font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.08em}
+.line{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--rule)}
+.line:last-child{border-bottom:0}
+.linebody{flex:1;min-width:0}
+.lyric{font-size:clamp(18px,2.2vw,21px);line-height:1.55;overflow-wrap:anywhere}
+.pron{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-top:2px;overflow-wrap:anywhere}
+.mean{font-style:italic;color:var(--muted);font-size:15px;overflow-wrap:anywhere}
+.speak{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--rule);background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.speak:hover{color:var(--accent);border-color:var(--accent)}
+.speak svg{width:15px;height:15px}
+.hid{display:inline-block;border-bottom:2px solid var(--accent);color:transparent;cursor:pointer;border-radius:2px;background:var(--accent-soft);user-select:none}
+.hid.peek{color:var(--accent);background:transparent}
+.fl{cursor:pointer;letter-spacing:.04em}
+.fl .rest{color:var(--muted);opacity:.5}
+.fl.peek .rest{opacity:1;color:var(--ink)}
+.blank{font:inherit;font-size:.92em;border:0;border-bottom:2px solid var(--accent);background:var(--accent-soft);color:var(--ink);padding:0 4px;border-radius:3px 3px 0 0;margin:0 1px}
+.blank.ok{border-color:var(--good);background:var(--good-soft)}
+.blank.no{border-color:var(--warn);background:var(--warn-soft)}
+.fix{font-family:var(--mono);font-size:12px;color:var(--warn);margin-left:2px}
+.result{font-family:var(--display);font-weight:700;font-size:18px}
+/* next-line cards */
+.card{border:1.5px solid var(--ink);border-radius:14px;padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;gap:14px;max-width:640px}
+.cue{color:var(--muted);font-size:17px}
+.answer{font-size:clamp(20px,2.6vw,24px);min-height:2em}
+.answer.cover{color:transparent;background:repeating-linear-gradient(90deg,var(--rule) 0 14px,transparent 14px 20px);border-radius:4px;height:1.4em;min-height:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dots{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--rule)}
+.dots i.s1{background:var(--warn)}.dots i.s2{background:var(--good);opacity:.6}.dots i.s3{background:var(--good)}
+.dots i.cur{outline:2px solid var(--accent);outline-offset:1px}
+/* editor */
+.editor{display:grid;gap:14px}
+.editor .two{display:grid;grid-template-columns:2fr 1fr;gap:12px}
+.editor .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pron.hi{font-family:"Noto Sans Devanagari",var(--lyric);font-size:15px;letter-spacing:.01em}
+.mean.hi{font-style:normal;font-family:"Noto Sans Devanagari",var(--lyric);font-size:15px}
+@media (max-width:820px){.editor .two,.editor .three{grid-template-columns:minmax(0,1fr)}}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field input,.field select,.field textarea{font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--rule);border-radius:8px;background:var(--paper);color:var(--ink);width:100%}
+.field textarea{min-height:260px;resize:vertical;line-height:1.55;font-family:var(--lyric)}
+.help{font-size:13px;color:var(--muted)}
+.empty{color:var(--muted);padding:30px 0}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;max-width:min(560px,calc(100% - 32px));background:var(--ink);color:var(--sheet);padding:12px 16px;border-radius:10px;font-size:14px;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--warn)}
+@media (prefers-reduced-motion:no-preference){.hid,.blank,.answer{transition:all .18s ease}}
+</style>
+</head>
+<body>
+
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Sing It <span>Back</span></div>
+    <p class="tag">Paste the lyrics of a song in any language, then learn it line by line until you can sing it without the sheet.</p>
+  </header>
+  <div class="layout">
+    <aside>
+      <div class="label">Your songbook</div>
+      <ul class="songlist" id="songlist"></ul>
+      <button class="btn primary" id="addSong">+ Add a song</button>
+      <p class="note">Songs are saved in this browser only.</p>
+    </aside>
+    <main class="sheet" id="main"></main>
+  </div>
+</div>
+
+<script>
+(function(){
+const KEY="sing-it-back-v1";
+const LANGS=[["en-US","English"],["hi-IN","Hindi"],["bn-IN","Bengali"],["ta-IN","Tamil"],["te-IN","Telugu"],["gu-IN","Gujarati"],["pa-IN","Punjabi"],["mr-IN","Marathi"],["ur-PK","Urdu"],["sa-IN","Sanskrit"],["es-ES","Spanish"],["fr-FR","French"],["de-DE","German"],["it-IT","Italian"],["pt-BR","Portuguese"],["ja-JP","Japanese"],["ko-KR","Korean"],["zh-CN","Chinese (Mandarin)"],["ar-SA","Arabic"],["ru-RU","Russian"],["tr-TR","Turkish"]];
+const langName=c=>(LANGS.find(l=>l[0]===c)||[c,c])[1];
+
+const SAMPLES=[
+ {id:"s1",title:"Frère Jacques",lang:"fr-FR",sample:true,
+  lyrics:"Frère Jacques, frère Jacques,\nDormez-vous? Dormez-vous?\nSonnez les matines, sonnez les matines\nDing, dang, dong. Ding, dang, dong.",
+  pron:"frair zhahk, frair zhahk\ndor-may voo? dor-may voo?\nso-nay lay ma-teen, so-nay lay ma-teen\nding, dahng, dong",
+  meaning:"Brother John, Brother John,\nAre you sleeping? Are you sleeping?\nRing the morning bells, ring the morning bells\nDing, dang, dong.", mastery:{}},
+ {id:"s2",title:"Vande Mataram (first stanza)",lang:"sa-IN",sample:true,
+  lyrics:"वन्दे मातरम्\nसुजलां सुफलां मलयजशीतलाम्\nशस्यश्यामलां मातरम्\nवन्दे मातरम्\n\nशुभ्रज्योत्स्नापुलकितयामिनीम्\nफुल्लकुसुमितद्रुमदलशोभिनीम्\nसुहासिनीं सुमधुरभाषिणीम्\nसुखदां वरदां मातरम्",
+  pron:"vande mātaram\nsujalāṃ suphalāṃ malayajaśītalām\nśasyaśyāmalāṃ mātaram\nvande mātaram\n\nśubhrajyotsnā pulakitayāminīm\nphullakusumita drumadalaśobhinīm\nsuhāsinīṃ sumadhurabhāṣiṇīm\nsukhadāṃ varadāṃ mātaram",
+  meaning:"I bow to thee, Mother\nRich in waters, rich in fruit, cooled by the southern breeze\nDark with the crops of harvest, the Mother\nI bow to thee, Mother\n\nHer nights rejoicing in the glory of moonlight\nHer lands clothed in trees in flowering bloom\nSweet of laughter, sweet of speech\nThe Mother, giver of boons, giver of bliss",mastery:{}},
+ {id:"s4",title:"Shiva Tandava Stotram (verses 1–5)",lang:"sa-IN",sample:true,
+  lyrics:"जटाटवीगलज्जलप्रवाहपावितस्थले\nगलेऽवलम्ब्य लम्बितां भुजङ्गतुङ्गमालिकाम्।\nडमड्डमड्डमड्डमन्निनादवड्डमर्वयं\nचकार चण्डताण्डवं तनोतु नः शिवः शिवम्॥१॥\n\nजटाकटाहसम्भ्रमभ्रमन्निलिम्पनिर्झरी-\nविलोलवीचिवल्लरीविराजमानमूर्धनि।\nधगद्धगद्धगज्ज्वलल्ललाटपट्टपावके\nकिशोरचन्द्रशेखरे रतिः प्रतिक्षणं मम॥२॥\n\nधराधरेन्द्रनन्दिनीविलासबन्धुबन्धुर\nस्फुरद्दिगन्तसन्ततिप्रमोदमानमानसे।\nकृपाकटाक्षधोरणीनिरुद्धदुर्धरापदि\nक्वचिद्दिगम्बरे मनो विनोदमेतु वस्तुनि॥३॥\n\nजटाभुजङ्गपिङ्गलस्फुरत्फणामणिप्रभा\nकदम्बकुङ्कुमद्रवप्रलिप्तदिग्वधूमुखे।\nमदान्धसिन्धुरस्फुरत्त्वगुत्तरीयमेदुरे\nमनो विनोदमद्भुतं बिभर्तु भूतभर्तरि॥४॥\n\nसहस्रलोचनप्रभृत्यशेषलेखशेखर\nप्रसूनधूलिधोरणी विधूसराङ्घ्रिपीठभूः।\nभुजङ्गराजमालया निबद्धजाटजूटक\nश्रियै चिराय जायतां चकोरबन्धुशेखरः॥५॥",
+  pron:"jaṭāṭavī-galaj-jala-pravāha-pāvita-sthale\ngale'valambya lambitāṃ bhujaṅga-tuṅga-mālikām\nḍamaḍ-ḍamaḍ-ḍamaḍ-ḍamann-ninādavaḍ-ḍamarvayaṃ\ncakāra caṇḍa-tāṇḍavaṃ tanotu naḥ śivaḥ śivam\n\njaṭā-kaṭāha-sambhrama-bhraman-nilimpa-nirjharī\nvilola-vīci-vallarī-virājamāna-mūrdhani\ndhagad-dhagad-dhagaj-jvalal-lalāṭa-paṭṭa-pāvake\nkiśora-candra-śekhare ratiḥ pratikṣaṇaṃ mama\n\ndharādharendra-nandinī-vilāsa-bandhu-bandhura\nsphurad-diganta-santati-pramodamāna-mānase\nkṛpā-kaṭākṣa-dhoraṇī-niruddha-durdharāpadi\nkvacid-digambare mano vinodam-etu vastuni\n\njaṭā-bhujaṅga-piṅgala-sphurat-phaṇā-maṇi-prabhā\nkadamba-kuṅkuma-drava-pralipta-dig-vadhū-mukhe\nmadāndha-sindhura-sphurat-tvag-uttarīya-medure\nmano vinodam-adbhutaṃ bibhartu bhūta-bhartari\n\nsahasra-locana-prabhṛty-aśeṣa-lekha-śekhara\nprasūna-dhūli-dhoraṇī vidhūsarāṅghri-pīṭha-bhūḥ\nbhujaṅga-rāja-mālayā nibaddha-jāṭa-jūṭaka\nśriyai cirāya jāyatāṃ cakora-bandhu-śekharaḥ",
+  pronHi:"जटाटवी-गलज्-जल-प्रवाह-पावित-स्थले\nगलेऽवलम्ब्य लम्बितां भुजङ्ग-तुङ्ग-मालिकाम्\nडमड्-डमड्-डमड्-डमन्-निनादवड्-डमर्वयं\nचकार चण्ड-ताण्डवं तनोतु नः शिवः शिवम्\n\nजटा-कटाह-सम्भ्रम-भ्रमन्-निलिम्प-निर्झरी\nविलोल-वीचि-वल्लरी-विराजमान-मूर्धनि\nधगद्-धगद्-धगज्-ज्वलल्-ललाट-पट्ट-पावके\nकिशोर-चन्द्र-शेखरे रतिः प्रतिक्षणं मम\n\nधराधरेन्द्र-नन्दिनी-विलास-बन्धु-बन्धुर\nस्फुरद्-दिगन्त-सन्तति-प्रमोदमान-मानसे\nकृपा-कटाक्ष-धोरणी-निरुद्ध-दुर्धरापदि\nक्वचिद्-दिगम्बरे मनो विनोदम्-एतु वस्तुनि\n\nजटा-भुजङ्ग-पिङ्गल-स्फुरत्-फणा-मणि-प्रभा\nकदम्ब-कुङ्कुम-द्रव-प्रलिप्त-दिग्-वधू-मुखे\nमदान्ध-सिन्धुर-स्फुरत्-त्वग्-उत्तरीय-मेदुरे\nमनो विनोदम्-अद्भुतं बिभर्तु भूत-भर्तरि\n\nसहस्र-लोचन-प्रभृत्य्-अशेष-लेख-शेखर\nप्रसून-धूलि-धोरणी विधूसराङ्घ्रि-पीठ-भूः\nभुजङ्ग-राज-मालया निबद्ध-जाट-जूटक\nश्रियै चिराय जायतां चकोर-बन्धु-शेखरः",
+  meaning:"On ground made holy by water streaming from His forest of matted hair,\nwith a great serpent hung like a garland around His neck,\nhis damaru drum sounding ḍamaḍ ḍamaḍ again and again,\nShiva danced the fierce Tandava. May that Shiva bring us good fortune.\n\nThe celestial river whirls through the deep vessel of His matted locks,\nits restless waves shining like vines upon His head;\nfire blazes ‘dhagad dhagad’ on the plate of His forehead,\nand the young crescent moon crowns Him. May my love for Him grow every moment.\n\nHe delights in the playful grace of Parvati, daughter of the mountain king;\nHis mind rejoices in all the creatures to the ends of the directions;\nHis stream of compassionate glances stops even the hardest misfortune.\nMay my mind find joy in Him, whose garment is the sky.\n\nThe tawny serpents in His hair flash jewels from their hoods,\npainting the faces of the directions as if with kadamba and saffron;\nHe wears the shining hide of a maddened elephant as a shawl.\nMay my mind hold wondrous joy in Him, the lord of all beings.\n\nIndra and all the gods bow so low that the pollen from their flower crowns\ngreys the footstool beneath His feet;\nHis matted hair is tied with a garland of the serpent king.\nMay He who wears the moon on His head grant lasting prosperity.",
+  meaningHi:"जंगल जैसी घनी जटाओं से बहती गंगा के जल से पवित्र हुई धरती पर,\nगले में बड़े सर्प को माला की तरह लटकाए हुए,\nडमरू की 'डमड् डमड्' ध्वनि के साथ,\nशिव ने प्रचण्ड ताण्डव किया। वे शिव हम सबका कल्याण करें।\n\nजटाओं के गहरे पात्र में घूमती देव-नदी गंगा की\nचंचल लहरें जिनके मस्तक पर बेलों की तरह शोभा देती हैं,\nजिनके माथे पर अग्नि 'धगद् धगद्' करके धधक रही है,\nऔर सिर पर बाल-चन्द्रमा है, उन शिव में मेरा प्रेम हर क्षण बढ़े।\n\nजो पर्वतराज की पुत्री पार्वती की लीलाओं से आनन्दित रहते हैं,\nजिनका मन सब दिशाओं के प्राणियों को देखकर प्रसन्न होता है,\nजिनकी कृपा-दृष्टि बड़ी से बड़ी विपत्ति को रोक देती है,\nउन दिगम्बर शिव में मेरा मन आनन्द पाए।\n\nजटाओं के भूरे सर्पों के फनों की मणियों की चमक\nदिशाओं के मुख को कदम्ब और केसर के लेप जैसा रंग देती है,\nजो मदमस्त हाथी की चमकती खाल को दुपट्टे की तरह ओढ़ते हैं,\nउन भूतनाथ शिव में मेरा मन अद्भुत आनन्द पाए।\n\nइन्द्र और सभी देवताओं के झुके मुकुटों के फूलों का पराग\nजिनके चरणों की चौकी को धूसर कर देता है,\nजिनकी जटाएँ सर्पराज की माला से बँधी हैं,\nवे चन्द्रशेखर शिव हमें लम्बे समय तक समृद्धि दें।",mastery:{}},
+ {id:"s3",title:"Sakura Sakura",lang:"ja-JP",sample:true,
+  lyrics:"さくら さくら\nやよいの空は\n見わたす限り\nかすみか雲か\n匂いぞ出ずる\nいざや いざや\n見にゆかん",
+  pron:"sakura sakura\nyayoi no sora wa\nmiwatasu kagiri\nkasumi ka kumo ka\nnioi zo izuru\niza ya iza ya\nmi ni yukan",
+  meaning:"Cherry blossoms, cherry blossoms\nAcross the spring sky\nAs far as the eye can see\nIs it mist, or is it clouds?\nFragrant in the air\nCome now, come now\nLet's go and see them",mastery:{}}
+];
+
+let state={songs:[],current:null,mode:"read",editing:null,removed:[]};
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d&&Array.isArray(d.songs)){state.songs=d.songs;state.current=d.current;state.mode=d.mode||"read";state.removed=d.removed||[];}}catch(e){}
+  state.songs.forEach(x=>{if(!x.sample)return;const s=SAMPLES.find(y=>y.id===x.id);if(s)Object.assign(x,{title:s.title,lang:s.lang,lyrics:s.lyrics,pron:s.pron,meaning:s.meaning,meaningHi:s.meaningHi||"",pronHi:s.pronHi||""});});
+  if(!state.songs.length&&!state.removed.length){state.songs=JSON.parse(JSON.stringify(SAMPLES));}
+  else SAMPLES.forEach(s=>{if(!state.songs.find(x=>x.id===s.id)&&!state.removed.includes(s.id))state.songs.push(JSON.parse(JSON.stringify(s)));});
+  if(!state.songs.length){state.songs=JSON.parse(JSON.stringify(SAMPLES));state.removed=[];}
+  if(!state.songs.find(s=>s.id===state.current))state.current=state.songs[0].id;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({songs:state.songs,current:state.current,mode:state.mode,removed:state.removed}));}catch(e){}}
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cur=()=>state.songs.find(s=>s.id===state.current);
+
+/* Parse song into stanzas of lines, each line aligned with pronunciation and meaning */
+function parse(song){
+  const L=song.lyrics.replace(/\r/g,"").split("\n"), P=(song.pron||"").replace(/\r/g,"").split("\n"), M=(song.meaning||"").replace(/\r/g,"").split("\n"), PH=(song.pronHi||"").replace(/\r/g,"").split("\n"), H=(song.meaningHi||"").replace(/\r/g,"").split("\n");
+  const stanzas=[];let st=[];let idx=0;
+  L.forEach((t,i)=>{if(!t.trim()){if(st.length){stanzas.push(st);st=[];}return;}
+    st.push({i:idx++,text:t.trim(),pron:(P[i]||"").trim(),mean:(M[i]||"").trim(),hi:(H[i]||"").trim(),ph:(PH[i]||"").trim()});});
+  if(st.length)stanzas.push(st);
+  return {stanzas,lines:stanzas.flat()};
+}
+/* Split into word and non-word tokens; works for scripts without spaces */
+function tokens(text,lang){
+  try{if(window.Intl&&Intl.Segmenter){const seg=new Intl.Segmenter(lang,{granularity:"word"});
+    return Array.from(seg.segment(text),s=>({t:s.segment,w:!!s.isWordLike}));}}catch(e){}
+  return text.split(/(\s+|[.,!?;:"“”'()«»\-—]+)/).filter(Boolean).map(t=>({t,w:/[\p{L}\p{N}]/u.test(t)}));
+}
+function hash(n){let x=(n+1)*2654435761%4294967296;x^=x>>>13;x=x*1274126177%4294967296;return (x>>>0)/4294967296;}
+function graphemes(w){try{return Array.from(new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(w),s=>s.segment);}catch(e){return Array.from(w);}}
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu,"");
+const normKeep=s=>s.normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu,"");
+
+/* Text-to-speech */
+/* Text-to-speech: pick the closest installed voice, read line by line, and say plainly when it can't */
+let voices=[];function loadVoices(){try{voices=speechSynthesis.getVoices()||[];}catch(e){voices=[];}}
+try{loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}
+const VOICE_FALLBACK={sa:["sa","hi","mr","ne"],hi:["hi","mr","ne"],mr:["mr","hi"],ne:["ne","hi"],ur:["ur","hi"],pa:["pa","hi"],gu:["gu","hi"],bn:["bn"],ta:["ta"],te:["te"]};
+function pickVoice(lang){
+  if(!voices.length)loadVoices();
+  const base=lang.split("-")[0];const order=VOICE_FALLBACK[base]||[base];
+  for(const b of order){const m=voices.filter(v=>v.lang&&v.lang.replace("_","-").toLowerCase().split("-")[0]===b);
+    if(m.length)return m.find(v=>/google|natural|online/i.test(v.name))||m[0];}
+  return null;
+}
+let toastT;function toast(msg){const t=document.getElementById("toast");if(!t)return;t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true;},7000);}
+function speak(text,lang){
+  const parts=(Array.isArray(text)?text:[text]).map(x=>String(x).replace(/[-॥।|]|[०-९]+/g," ").trim()).filter(Boolean);
+  let synth;try{synth=window.speechSynthesis;}catch(e){}
+  if(!synth||typeof SpeechSynthesisUtterance==="undefined"){toast("Read-aloud isn't supported in this browser. Try Chrome or Edge, or open the app on your phone.");return;}
+  const v=pickVoice(lang);
+  if(!v&&voices.length){toast("This device has no "+langName(lang)+(lang.startsWith("sa")?" or Hindi":"")+" voice. On Windows: Settings › Time & language › Speech › Add voices, then reload. Chrome and Edge also include online Hindi voices.");return;}
+  try{synth.cancel();}catch(e){}
+  let started=false;
+  setTimeout(()=>{parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p);
+      if(v){u.voice=v;u.lang=v.lang;}else u.lang=lang;
+      u.rate=state.rate||0.85;
+      u.onstart=()=>{started=true;};
+      u.onerror=e=>{if(e.error!=="canceled"&&e.error!=="interrupted")toast("Read-aloud stopped: "+(e.error||"unknown error")+". Check your device volume and voice settings.");};
+      synth.speak(u);});
+    try{if(synth.paused)synth.resume();}catch(e){}
+    setTimeout(()=>{if(!started&&!synth.speaking)toast("Read-aloud didn't start. This page may be blocked from using speech here; try opening the artifact in Chrome or Edge, or on your phone.");},2500);
+  },60);
+}
+const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>';
+
+const MODES=[
+ ["read","Read","Read each line with its pronunciation and meaning. Tap the speaker to hear a line."],
+ ["fade","Fade","Words disappear as you raise the slider. Sing the line and tap a gap to check a word."],
+ ["first","First letters","Only the first letter of each word is shown. Tap a word to see the rest."],
+ ["fill","Fill the gaps","Type the missing words from memory, then check your answers."],
+ ["chain","Next line","See one line, recall the next, then reveal and mark yourself. This builds the order of the song."]
+];
+
+function mastered(song,n){let c=0;for(let i=0;i<n;i++)if((song.mastery||{})[i]>=2)c++;return c;}
+
+function renderList(){
+  const ul=document.getElementById("songlist");
+  ul.innerHTML=state.songs.map(s=>{const n=parse(s).lines.length,m=mastered(s,n);
+    return `<li><button class="songbtn" data-id="${s.id}" aria-current="${s.id===state.current&&!state.editing}"><b>${esc(s.title)}</b><small>${esc(langName(s.lang))} · ${m}/${n} lines learned${s.sample?" · example":""}</small><span class="meter"><i style="width:${n?m/n*100:0}%"></i></span></button></li>`;}).join("");
+}
+
+function render(){
+  renderList();
+  const main=document.getElementById("main");
+  if(state.editing){main.innerHTML=editorHTML(state.editing);bindEditor();return;}
+  const song=cur();if(!song){main.innerHTML='<p class="empty">Add a song to start.</p>';return;}
+  const {stanzas,lines}=parse(song);const m=mastered(song,lines.length);
+  main.innerHTML=`
+  <div class="songhead">
+    <div><div class="label">${esc(langName(song.lang))}${song.sample?" · example song":""}</div>
+      <h1>${esc(song.title)}</h1>
+      <div class="stats">${lines.length} lines · ${stanzas.length} ${stanzas.length===1?"verse":"verses"} · ${m} learned</div></div>
+    <div class="headactions"><button class="btn small" id="playAll">Hear whole song</button><button class="btn small ghost" id="edit">Edit</button><span id="delwrap"><button class="btn small ghost" id="del">Delete</button></span></div>
+  </div>
+  <div class="modes" role="tablist">${MODES.map(([k,l])=>`<button class="mode" role="tab" data-mode="${k}" aria-selected="${state.mode===k}">${l}</button>`).join("")}</div>
+  <p class="modehint">${MODES.find(x=>x[0]===state.mode)[2]}</p>
+  <div id="practice"></div>`;
+  bindHead(song,lines);
+  renderPractice(song,stanzas,lines);
+}
+
+function bindHead(song,lines){
+  document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>{state.mode=b.dataset.mode;save();render();});
+  document.getElementById("playAll").onclick=e=>speak(lines.map(l=>l.text),song.lang);
+  document.getElementById("edit").onclick=()=>{state.editing=Object.assign({},song);render();};
+  document.getElementById("del").onclick=()=>{
+    document.getElementById("delwrap").innerHTML=`<span class="confirm">Delete this song? <button class="btn small" id="delYes">Delete</button><button class="btn small ghost" id="delNo">Keep</button></span>`;
+    document.getElementById("delYes").onclick=()=>{if(SAMPLES.some(x=>x.id===song.id))state.removed.push(song.id);state.songs=state.songs.filter(s=>s.id!==song.id);state.current=state.songs[0]?state.songs[0].id:null;save();render();};
+    document.getElementById("delNo").onclick=render;};
+}
+
+function lineRow(song,l,inner,opts={}){
+  return `<div class="line"><div class="linebody"><div class="lyric">${inner}</div>${opts.ph&&l.ph?`<div class="pron hi" lang="hi">${esc(l.ph)}</div>`:""}${opts.pron&&l.pron?`<div class="pron">${esc(l.pron)}</div>`:""}${opts.mean&&l.mean?`<div class="mean">${esc(l.mean)}</div>`:""}${opts.hi&&l.hi?`<div class="mean hi" lang="hi">${esc(l.hi)}</div>`:""}</div><button class="speak" data-say="${l.i}" aria-label="Hear this line">${SPK}</button></div>`;
+}
+function stanzaWrap(stanzas,fn){return stanzas.map((st,k)=>`<div class="stanza" data-n="V${k+1}">${st.map(fn).join("")}</div>`).join("");}
+function bindSpeak(song,lines){document.querySelectorAll(".speak").forEach(b=>b.onclick=()=>speak(lines[+b.dataset.say].text,song.lang,b));}
+
+function renderPractice(song,stanzas,lines){
+  const p=document.getElementById("practice");
+  if(!lines.length){p.innerHTML='<p class="empty">This song has no lyrics yet. Use Edit to add them.</p>';return;}
+  const showP=state.showPron!==false, showM=state.showMean!==false, showH=state.showHi!==false, hasH=lines.some(x=>x.hi), showPH=state.showPronHi!==false, hasPH=lines.some(x=>x.ph);
+  const toggles=`${hasPH?`<label><input type="checkbox" id="tPH" ${showPH?"checked":""}> उच्चारण (हिन्दी)</label>`:""}<label><input type="checkbox" id="tP" ${showP?"checked":""}> Pronunciation (English letters)</label><label><input type="checkbox" id="tM" ${showM?"checked":""}> English meaning</label>${hasH?`<label><input type="checkbox" id="tH" ${showH?"checked":""}> हिन्दी अर्थ</label>`:""}<label>Voice speed <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${state.rate||0.85}" style="width:100px"></label>`;
+  const bindToggles=()=>{const a=document.getElementById("tP"),b=document.getElementById("tM"),r=document.getElementById("rate"),h=document.getElementById("tH"),q=document.getElementById("tPH");
+    if(q)q.onchange=()=>{state.showPronHi=q.checked;renderPractice(song,stanzas,lines);};
+    if(h)h.onchange=()=>{state.showHi=h.checked;renderPractice(song,stanzas,lines);};
+    if(a)a.onchange=()=>{state.showPron=a.checked;renderPractice(song,stanzas,lines);};
+    if(b)b.onchange=()=>{state.showMean=b.checked;renderPractice(song,stanzas,lines);};
+    if(r)r.oninput=()=>{state.rate=+r.value;};};
+
+  if(state.mode==="read"){
+    p.innerHTML=`<div class="controls">${toggles}</div>`+stanzaWrap(stanzas,l=>lineRow(song,l,esc(l.text),{pron:showP,ph:showPH,mean:showM,hi:showH}));
+  }
+  else if(state.mode==="fade"){
+    const lvl=state.fade??40;let wi=0;
+    p.innerHTML=`<div class="controls"><label>Hidden <input type="range" id="fade" min="0" max="100" step="10" value="${lvl}"> <span style="min-width:4ch">${lvl}%</span></label>${toggles}</div>`+
+      stanzaWrap(stanzas,l=>lineRow(song,l,tokens(l.text,song.lang).map(t=>{if(!t.w)return esc(t.t);const h=hash(l.i*97+(wi++))*100<lvl;return h?`<span class="hid" tabindex="0">${esc(t.t)}</span>`:esc(t.t);}).join(""),{pron:showP&&lvl<50,ph:showPH&&lvl<50,mean:showM,hi:showH}));
+    document.getElementById("fade").oninput=e=>{state.fade=+e.target.value;renderPractice(song,stanzas,lines);document.getElementById("fade").focus();};
+    p.querySelectorAll(".hid").forEach(h=>{const f=()=>h.classList.toggle("peek");h.onclick=f;h.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};});
+  }
+  else if(state.mode==="first"){
+    p.innerHTML=`<div class="controls">${toggles}</div>`+stanzaWrap(stanzas,l=>lineRow(song,l,tokens(l.text,song.lang).map(t=>{if(!t.w)return esc(t.t);const g=graphemes(t.t);return `<span class="fl" tabindex="0">${esc(g[0])}<span class="rest"></span></span>`;}).join(""),{pron:false,mean:showM,hi:showH}));
+    // render dots then reveal full on tap
+    const fls=p.querySelectorAll(".fl");let k=0;
+    lines.forEach(l=>tokens(l.text,song.lang).forEach(t=>{if(!t.w)return;const el=fls[k++];if(!el)return;const g=graphemes(t.t);const rest=el.querySelector(".rest");
+      const dots="·".repeat(Math.min(g.length-1,6));rest.textContent=dots;
+      const f=()=>{const on=el.classList.toggle("peek");rest.textContent=on?g.slice(1).join(""):dots;};el.onclick=f;el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f();}};}));
+  }
+  else if(state.mode==="fill"){
+    const seed=state.fillSeed||1;const pct=state.fillPct||30;let wi=0,bi=0;const answers=[];
+    p.innerHTML=`<div class="controls"><label>Gaps <input type="range" id="fpct" min="10" max="100" step="10" value="${pct}"> <span style="min-width:4ch">${pct}%</span></label><button class="btn small" id="shuffle">New gaps</button><label><input type="checkbox" id="tM" ${showM?"checked":""}> English meaning</label>${hasH?`<label><input type="checkbox" id="tH" ${showH?"checked":""}> हिन्दी अर्थ</label>`:""}</div>`+
+      stanzaWrap(stanzas,l=>lineRow(song,l,tokens(l.text,song.lang).map(t=>{if(!t.w)return esc(t.t);if(hash(l.i*131+(wi++)+seed*7919)*100<pct){const id="blank-"+(bi++);answers.push(t.t);const w=Math.max(3,graphemes(t.t).length)+1;return `<input class="blank" id="${id}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${w}ch" aria-label="Missing word">`;}return esc(t.t);}).join(""),{mean:showM,hi:showH}))+
+      `<div class="row" style="margin-top:18px"><button class="btn primary" id="check">Check answers</button><button class="btn ghost" id="showAns">Show answers</button><span class="result" id="res" aria-live="polite"></span></div>
+       <p class="note">Accents and punctuation are ignored when checking. Press Enter to jump to the next gap.</p>`;
+    document.getElementById("fpct").oninput=e=>{state.fillPct=+e.target.value;renderPractice(song,stanzas,lines);document.getElementById("fpct").focus();};
+    document.getElementById("shuffle").onclick=()=>{state.fillSeed=(seed%997)+1;renderPractice(song,stanzas,lines);};
+    const ins=[...p.querySelectorAll(".blank")];
+    ins.forEach((inp,i)=>inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();(ins[i+1]||document.getElementById("check")).focus();}});
+    document.getElementById("check").onclick=()=>{let ok=0;ins.forEach((inp,i)=>{inp.nextElementSibling&&inp.nextElementSibling.classList.contains("fix")&&inp.nextElementSibling.remove();
+      const good=norm(inp.value)===norm(answers[i])||normKeep(inp.value)===normKeep(answers[i]);inp.classList.toggle("ok",good);inp.classList.toggle("no",!good);
+      if(good)ok++;else inp.insertAdjacentHTML("afterend",`<span class="fix">${esc(answers[i])}</span>`);});
+      document.getElementById("res").textContent=ins.length?`${ok} of ${ins.length} correct`:"No gaps at this setting";};
+    document.getElementById("showAns").onclick=()=>ins.forEach((inp,i)=>{inp.value=answers[i];inp.classList.remove("ok","no");});
+  }
+  else if(state.mode==="chain"){
+    let pos=Math.min(state.chainPos||0,lines.length-1);const l=lines[pos];const prev=lines[pos-1];
+    const sc=song.mastery||{};
+    p.innerHTML=`<div class="card">
+      <div class="label">Line ${pos+1} of ${lines.length}</div>
+      <div class="cue">${prev?`After <span style="color:var(--ink)">“${esc(prev.text)}”</span> comes…`:"The song starts with…"}</div>
+      <div class="answer cover" id="ans" aria-live="polite"></div>
+      <div class="row" id="act"><button class="btn primary" id="reveal">Reveal line</button><button class="btn ghost small" id="hint">Hint</button></div>
+      <div><div class="label">Line memory</div><div class="dots">${lines.map((x,i)=>`<i class="s${sc[x.i]||0}${i===pos?" cur":""}" title="Line ${i+1}"></i>`).join("")}</div></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn small ghost" id="prevL">Previous line</button><button class="btn small ghost" id="restart">Start from the top</button><button class="btn small ghost" id="weak">Go to a weak line</button></div>`;
+    const ans=document.getElementById("ans");
+    const reveal=()=>{ans.className="answer";ans.innerHTML=`${esc(l.text)}${l.ph?`<div class="pron hi" lang="hi">${esc(l.ph)}</div>`:""}${l.pron?`<div class="pron">${esc(l.pron)}</div>`:""}${l.mean?`<div class="mean">${esc(l.mean)}</div>`:""}${l.hi?`<div class="mean hi" lang="hi">${esc(l.hi)}</div>`:""}`;
+      speak(l.text,song.lang);
+      document.getElementById("act").innerHTML=`<span class="label">Did you remember it?</span><button class="btn" data-g="1">Missed it</button><button class="btn" data-g="2">Mostly</button><button class="btn primary" data-g="3">Got it</button>`;
+      document.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{song.mastery=song.mastery||{};const g=+b.dataset.g;const old=song.mastery[l.i]||0;
+        // 1 = needs work, 2 = learned, 3 = solid (two "Got it"s in a row)
+        song.mastery[l.i]=g===1?1:g===2?2:(old>=2?3:2);
+        state.chainPos=(pos+1)%lines.length;save();render();});};
+    document.getElementById("reveal").onclick=reveal;
+    document.getElementById("hint").onclick=()=>{const tk=tokens(l.text,song.lang);const firstW=tk.find(t=>t.w);ans.className="answer";ans.innerHTML=esc(tk.slice(0,tk.indexOf(firstW)+1).map(t=>t.t).join(""))+' <span style="color:var(--muted)">…</span>';};
+    document.getElementById("prevL").onclick=()=>{state.chainPos=Math.max(0,pos-1);render();};
+    document.getElementById("restart").onclick=()=>{state.chainPos=0;render();};
+    document.getElementById("weak").onclick=()=>{const w=lines.findIndex(x=>(sc[x.i]||0)<2);state.chainPos=w<0?0:w;render();};
+  }
+  bindToggles();bindSpeak(song,lines);
+}
+
+function editorHTML(s){
+  const isNew=!s.id;
+  return `<form class="editor" id="ed">
+    <div><div class="label">${isNew?"New song":"Edit song"}</div><h1 style="font-family:var(--display);font-weight:800;font-size:30px;margin:4px 0 0">${isNew?"Add a song":esc(s.title)}</h1></div>
+    <div class="two"><div class="field"><label class="label" for="fTitle">Song title</label><input id="fTitle" required value="${esc(s.title||"")}" placeholder="e.g. a song you want to learn"></div>
+    <div class="field"><label class="label" for="fLang">Language</label><select id="fLang">${LANGS.map(([c,n])=>`<option value="${c}" ${c===(s.lang||"hi-IN")?"selected":""}>${n}</option>`).join("")}</select></div></div>
+    <p class="help">Put one sung line per row and leave a blank row between verses. The pronunciation and meaning boxes are optional; keep their rows lined up with the lyrics so row 3 explains lyric line 3.</p>
+    <div class="three">
+      <div class="field"><label class="label" for="fLyr">Lyrics</label><textarea id="fLyr" required placeholder="Paste lyrics here">${esc(s.lyrics||"")}</textarea></div>
+      <div class="field"><label class="label" for="fPron">Pronunciation (optional)</label><textarea id="fPron" placeholder="How each line sounds">${esc(s.pron||"")}</textarea></div>
+      <div class="field"><label class="label" for="fPH">Pronunciation in Hindi (optional)</label><textarea id="fPH" placeholder="उच्चारण, हर पंक्ति के लिए">${esc(s.pronHi||"")}</textarea></div>
+      <div class="field"><label class="label" for="fMean">Meaning (optional)</label><textarea id="fMean" placeholder="Translation of each line">${esc(s.meaning||"")}</textarea></div>
+      <div class="field"><label class="label" for="fHi">Meaning in Hindi (optional)</label><textarea id="fHi" placeholder="हर पंक्ति का हिन्दी अर्थ">${esc(s.meaningHi||"")}</textarea></div>
+    </div>
+    <p class="help" id="rowcheck"></p>
+    <div class="row"><button class="btn primary" type="submit">${isNew?"Save song":"Save changes"}</button><button class="btn ghost" type="button" id="cancel">Cancel</button></div>
+  </form>`;
+}
+function bindEditor(){
+  const f=document.getElementById("ed");const ly=document.getElementById("fLyr"),pr=document.getElementById("fPron"),me=document.getElementById("fMean"),hm=document.getElementById("fHi"),pp=document.getElementById("fPH");
+  const rc=()=>{const n=t=>t.value.replace(/\s+$/,"").split("\n").length;const a=n(ly),b=pr.value.trim()?n(pr):a,c=me.value.trim()?n(me):a;
+    document.getElementById("rowcheck").textContent=(a===b&&a===c)?"":`Row counts differ: lyrics ${a}, pronunciation ${pr.value.trim()?b:"—"}, meaning ${me.value.trim()?c:"—"}. Lines will pair up by row number.`;};
+  [ly,pr,pp,me,hm].forEach(t=>t.oninput=rc);rc();
+  // keep textareas scrolled together
+  [ly,pr,pp,me,hm].forEach(t=>t.onscroll=()=>[ly,pr,pp,me,hm].forEach(o=>{if(o!==t)o.scrollTop=t.scrollTop;}));
+  document.getElementById("cancel").onclick=()=>{state.editing=null;render();};
+  f.onsubmit=e=>{e.preventDefault();const s=state.editing;
+    const data={title:document.getElementById("fTitle").value.trim()||"Untitled song",lang:document.getElementById("fLang").value,lyrics:ly.value,pron:pr.value,meaning:me.value,meaningHi:hm.value,pronHi:pp.value};
+    if(s.id){const t=state.songs.find(x=>x.id===s.id);const changed=t.lyrics!==data.lyrics;Object.assign(t,data);delete t.sample;if(changed)t.mastery={};state.current=t.id;}
+    else{const id="u"+Date.now().toString(36);state.songs.unshift(Object.assign({id,mastery:{}},data));state.current=id;state.mode="read";}
+    state.editing=null;state.chainPos=0;save();render();};
+}
+
+document.getElementById("songlist").onclick=e=>{const b=e.target.closest(".songbtn");if(!b)return;state.current=b.dataset.id;state.editing=null;state.chainPos=0;save();render();};
+document.getElementById("addSong").onclick=()=>{state.editing={title:"",lang:"hi-IN",lyrics:"",pron:"",meaning:""};render();document.getElementById("fTitle").focus();};
+
+load();render();
+})();
+</script>
+
+</body>
+</html>
